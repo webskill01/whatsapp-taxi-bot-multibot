@@ -30,6 +30,7 @@ import {
   useMultiFileAuthState,
   makeCacheableSignalKeyStore,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
 } from "@whiskeysockets/baileys";
 
 import express from "express";
@@ -659,7 +660,10 @@ export async function startBot(config, log, authDir) {
         log.info("✅ Auth state loaded and locked in closure");
       }
 
-      const { version } = await fetchLatestBaileysVersion();
+      // ponytail: WA rejects stale client versions with 405; prefer the live
+      // web.whatsapp.com version, fall back to Baileys' pinned one if the fetch fails
+      const live = await fetchLatestWaWebVersion({});
+      const { version } = live.isLatest ? live : await fetchLatestBaileysVersion();
       log.info(`📦 Baileys version: ${version.join(".")}`);
 
       // Suppress crypto errors (they're normal - devices joining/leaving groups)
